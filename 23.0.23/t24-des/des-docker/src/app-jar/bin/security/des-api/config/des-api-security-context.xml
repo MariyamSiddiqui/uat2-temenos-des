@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:context="http://www.springframework.org/schema/context"
+       xmlns:beans="http://www.springframework.org/schema/beans"
+       xmlns:security="http://www.springframework.org/schema/security"
+       xsi:schemaLocation="
+        http://www.springframework.org/schema/beans
+        http://www.springframework.org/schema/beans/spring-beans-3.0.xsd
+        http://www.springframework.org/schema/security
+        http://www.springframework.org/schema/security/spring-security.xsd
+        http://www.springframework.org/schema/context
+        http://www.springframework.org/schema/context/spring-context-3.0.xsd">
+
+
+    <!-- OIDC Authenticator -->
+    <bean id="oidcAuthenticatorConfig" class="com.temenos.security.oidc.common.OidcAuthenticatorConfig">
+        <property name="authHeaders">
+            <set>
+                <value>Authorization</value>
+            </set>
+        </property>
+        <property name="expiryDelayAllowance" value="0" />
+    </bean>
+
+    <bean id="TokenValidatorConfig" class="com.temenos.security.oidc.common.TokenValidationConfig">
+        <property name="idTokenSigned" value="false" />
+    </bean>
+
+<!--    <bean id="customSignature" class="com.temenos.des.api.security.jwt.validator.CustomSignatureValidator"/>-->
+
+    <!-- Validations -->
+    <!--  Default claims validated are "exp", "iss", "iat"  -->
+    <bean id="claim" class="com.temenos.security.oidc.token.validator.ClaimValidator">
+        <property name="claims">
+            <list>
+                <ref bean="exp" />
+                <ref bean="iss" />
+                <ref bean="iat" />
+            </list>
+        </property>
+    </bean>
+
+    <!-- customer specific claim validations, user can pass any number of claims as a key value pair. -->
+    <bean id="customClaim" class="com.temenos.des.api.security.jwt.validator.CustomClaimValidator">
+        <property name="customClaims">
+            <map>
+                <entry key="" value="" />
+            </map>
+        </property>
+    </bean>
+
+    <bean id="validatorComposite" class="com.temenos.security.oidc.token.validator.ValidatorComposite">
+        <property name="validations">
+            <list>
+                <ref bean="algorithm" />
+                <ref bean="claim" />
+                <ref bean="signature" />
+                <ref bean="customClaim" />
+            </list>
+        </property>
+    </bean>
+    <!-- END Validation -->
+
+    <!-- List of claim that needs to extracted form the token and set into request headers for further processing, eg:TPPId, Consent_id, etc -->
+    <bean id="requiredFields" class="com.temenos.des.api.security.jwt.parser.RequiredFieldsExtractor">
+        <property name="claimsToExtract">
+            <list>
+                <value>roleId</value>
+                <value>sub</value>
+                <value>iss</value>
+                <value>aud</value>
+            </list>
+        </property>
+    </bean>
+    <!-- End Claims Extraction -->
+
+    <!-- OIDC Provider Config -->
+    <bean id="oidcProviderConfig" class="com.temenos.security.oidc.common.OidcProviderConfig">
+        <property name="oidcProviderConfigMap">
+            <map>
+                <entry key="iris" value-ref="oidcProviderServer" />
+            </map>
+        </property>
+        <property name="selectedProvider" value="iris" />
+    </bean>
+
+    <!-- OIDC Provider Selector End -->
+
+    <!-- OIDC provider Server -->
+    <bean id="oidcProviderServer" class="com.temenos.security.oidc.common.OidcProviderServer">
+        <property name="issuer" value="Client1,Client2,Client3" />
+        <property name="pkEncoded" value="" />
+        <property name="pkCertEncoded" value="" />
+        <property name="pkCertFilePath" value="" />
+        <property name="pkJwksUri" value="" />
+        <property name="decryptingJwkEncoded" value="" />
+        <property name="principalClaim" value="sub" />
+    </bean>
+    <!-- End OIDC provider Server -->
+
+    <!-- Start Relying Party -->
+    <bean id="relyingPartyConfig" class="com.temenos.security.oidc.common.RelyingPartyConfig">
+        <property name="RelyingPartyClientMap">
+            <map>
+                <entry key="iris" value-ref="relyingPartyClientDevIris" />
+            </map>
+        </property>
+        <property name="currentRP" value="iris" />
+    </bean>
+
+    <bean id="relyingPartyClientDevIris" class="com.temenos.security.oidc.common.RelyingPartyClient">
+        <property name="idTokenSignedAlg" value="RS256" />
+    </bean>
+    <!-- END Relying Party -->
+
+</beans>

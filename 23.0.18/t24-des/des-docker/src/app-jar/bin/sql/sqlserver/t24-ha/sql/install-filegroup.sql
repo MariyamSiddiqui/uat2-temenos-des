@@ -1,0 +1,16 @@
+USE T24DB;
+ALTER DATABASE [T24DB] ADD FILEGROUP [FG1];
+ALTER DATABASE [T24DB] ADD FILEGROUP [FG2];
+ALTER DATABASE [T24DB] ADD FILEGROUP [FG3];
+ALTER DATABASE [T24DB] ADD FILEGROUP [FG4];
+ALTER DATABASE [T24DB] ADD FILEGROUP [FG5];
+
+ALTER DATABASE [T24DB] ADD FILE ( name = N'FG1', filename = N'/u01/app/mdf/FG1.mdf', size = 10MB, filegrowth = 256MB) to FileGroup [FG1];
+ALTER DATABASE [T24DB] ADD FILE ( name = N'FG2', filename = N'/u01/app/mdf/FG2.mdf', size = 10MB, filegrowth = 256MB) to FileGroup [FG2];
+ALTER DATABASE [T24DB] ADD FILE ( name = N'FG3', filename = N'/u01/app/mdf/FG3.mdf', size = 10MB, filegrowth = 256MB) to FileGroup [FG3];
+ALTER DATABASE [T24DB] ADD FILE ( name = N'FG4', filename = N'/u01/app/mdf/FG4.mdf', size = 10MB, filegrowth = 256MB) to FileGroup [FG4];
+ALTER DATABASE [T24DB] ADD FILE ( name = N'FG5', filename = N'/u01/app/mdf/FG5.mdf', size = 10MB, filegrowth = 256MB) to FileGroup [FG5];
+
+CREATE PARTITION FUNCTION PARTITIONIDFUNCTION (INT) AS RANGE RIGHT FOR VALUES ('2','3','4','5');
+
+CREATE PARTITION SCHEME PARTITIONIDSCHEME AS PARTITION PARTITIONIDFUNCTION to ([FG1],[FG2],[FG3],[FG4],[FG5]);

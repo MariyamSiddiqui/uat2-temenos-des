@@ -1,0 +1,37 @@
+#Download the base image from repository
+ARG BASE_REPO
+ARG BASE_TAG
+FROM ${BASE_REPO}/temnubi9jdk11:${BASE_TAG}
+
+#Define environment variables storing versions of different Software used throughout this dockerfile
+ENV ZULU_JRE_VERSION="zulu11.60.19-ca-jre11.0.17"
+
+ARG artifactid
+ARG java_options
+ARG java_args
+ENV artifactid ${artifactid}
+ENV java_options ${java_options}
+ENV java_args ${java_args}
+
+WORKDIR /app
+RUN groupadd -r desuser && useradd -ms /bin/bash -r -g desuser desuser
+COPY --chown=desuser:desuser jacocoagent/jacocoagent.jar /app
+COPY --chown=desuser:desuser ${artifactid}.jar /app
+
+RUN chmod -R +x /app
+
+RUN echo "===> Setting up secrets dirs..." \
+    && mkdir -p /etc/kafka /etc/kafka/secrets \
+    && chmod -R ag+rw /etc/kafka /etc/kafka/secrets \
+    && mkdir -p /etc/schema-registry /etc/schema-registry/secrets \
+    && chmod -R ag+rw /etc/schema-registry /etc/schema-registry/secrets
+COPY --chown=desuser:desuser bin/security/kafka/kafka.keystore.jks /etc/kafka/secrets/
+COPY --chown=desuser:desuser bin/security/kafka/kafka.truststore.jks /etc/kafka/secrets/
+COPY --chown=desuser:desuser bin/security/data-repo/data-repo.cache.keystore.jks /etc/data-repo/secrets/
+COPY --chown=desuser:desuser bin/security/data-repo/data-repo.cache.truststore.jks /etc/data-repo/secrets/
+COPY --chown=desuser:desuser bin/security/schema-registry/schema-registry.keystore.jks /etc/schema-registry/secrets/
+COPY --chown=desuser:desuser bin/security/schema-registry/schema-registry.truststore.jks /etc/schema-registry/secrets/
+RUN chown desuser:desuser /app
+USER desuser
+ENTRYPOINT exec java ${java_options} -jar /app/${artifactid}.jar ${java_args}
+

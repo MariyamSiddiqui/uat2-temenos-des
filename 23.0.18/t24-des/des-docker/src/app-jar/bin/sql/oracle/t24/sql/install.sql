@@ -1,0 +1,67 @@
+
+-- Below table is used to store F*_DATA_EVENTS tables partition count. Same table is used for both TAFJ and TAFC
+CREATE TABLE TAFJ_CONFIGURATION (
+    CONFIGURATION_ID          VARCHAR(255) NOT NULL,
+    PROPERTY_KEY              VARCHAR(255) NOT NULL,
+    PROPERTY_VALUE            VARCHAR(4000),
+    DATE_MODIFIED             VARCHAR(255),
+    USER_NAME                 VARCHAR(255) NOT NULL,
+    CONSTRAINT TAFJ_CONFIGURATION_PK PRIMARY KEY (CONFIGURATION_ID, PROPERTY_KEY));
+	
+INSERT INTO TAFJ_CONFIGURATION (CONFIGURATION_ID, PROPERTY_KEY, PROPERTY_VALUE, DATE_MODIFIED, USER_NAME) VALUES ('EventStreamingConf', 'temn.cache.f.data.events.partition.size', '1', NULL, 'System');
+
+-- ********** schema table related scripts**********
+
+-- IF Flow Catalog table
+ALTER TABLE F_IF_INTEGRATION_FL002 ADD AVRO_CONVERSION_STATUS VARCHAR2(10) DEFAULT NULL;
+
+-- XSD table and view for config-installer to extract XSDs
+ALTER TABLE F_RR_XSD_EVENTS ADD AVRO_CONVERSION_STATUS VARCHAR2(10) DEFAULT NULL;
+
+CREATE OR REPLACE VIEW V_F_RR_XSD_EVENTS_DES AS
+  SELECT
+    t.RECID,
+    extractValue(t.XMLRECORD,'/row/c1[position()=1]') "FROM_DATE",
+    extractValue(t.XMLRECORD,'/row/c2[position()=1]') "TO_DATE",
+    extractValue(t.XMLRECORD,'/row/c3[position()=1]') "TABLE_NAME",
+    XMLCast(XMLQuery('/row/c4[position()=1]' passing t.XMLRECORD returning content) as CLOB) "XSD",
+    extractValue(t.XMLRECORD,'/row/c5[position()=1]') "COMPANY",
+    extractValue(t.XMLRECORD,'/row/c6[position()=1]') "FILE_TYPE",
+    extractValue(t.XMLRECORD,'/row/c7[position()=1]') "SOURCE_TABLE_NAME",
+    extractValue(t.XMLRECORD,'/row/c8[position()=1]') "SNAPSHOT_FLAG",
+    extractValue(t.XMLRECORD,'/row/c9[position()=1]') "SNAPSHOT_CHILD_FLAG",
+    t.AVRO_CONVERSION_STATUS
+  FROM F_RR_XSD_EVENTS t;
+  
+  
+-- **************** DES related table scripts ***************
+
+-- Data event table
+-- For TAFC environment --> Update the XMLRECORD column type as BLOB
+
+CREATE TABLE F_DATA_EVENTS (
+    RECID                     VARCHAR2(255) NOT NULL,
+    XMLRECORD                 CLOB,
+    CREATEDTIME               TIMESTAMP(9) DEFAULT CURRENT_TIMESTAMP,
+    PROCESSEDTIME             TIMESTAMP(9),
+    PARTITIONID		          NUMBER(3) DEFAULT 1,
+    CONSTRAINT F_DATA_EVENTS_PK PRIMARY KEY (RECID)
+);
+
+CREATE TABLE F_DATA_EVENTS_ILP (
+    RECID                     VARCHAR2(255) NOT NULL,
+    XMLRECORD                 CLOB,
+    CREATEDTIME               TIMESTAMP(9) DEFAULT CURRENT_TIMESTAMP,
+    PROCESSEDTIME             TIMESTAMP(9),
+    PARTITIONID		          NUMBER(3) DEFAULT 1,
+    CONSTRAINT F_DATA_EVENTS_ILP_PK PRIMARY KEY (RECID)
+);
+
+ALTER TABLE F_DATA_EVENTS ADD (CREATEDTIME TIMESTAMP(9) DEFAULT CURRENT_TIMESTAMP, PROCESSEDTIME TIMESTAMP(9),PARTITIONID NUMBER(3) DEFAULT 1);
+ALTER TABLE F_DATA_EVENTS_ILP ADD (CREATEDTIME TIMESTAMP(9) DEFAULT CURRENT_TIMESTAMP, PROCESSEDTIME TIMESTAMP(9),PARTITIONID NUMBER(3) DEFAULT 1);
+
+ALTER TABLE F_DATA_EVENTS ADD (TRACEID VARCHAR2(255));
+ALTER TABLE F_DATA_EVENTS_ILP ADD (TRACEID VARCHAR2(255));
+
+DROP SEQUENCE partition_seq;
+CREATE SEQUENCE partition_seq INCREMENT BY 1 MAXVALUE 10000000 CYCLE CACHE 20;
